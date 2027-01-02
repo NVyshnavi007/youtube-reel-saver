@@ -74,3 +74,9 @@ def update_category(reel_id: int, category: str) -> bool:
             "UPDATE reels SET category = ? WHERE id = ?", (category, reel_id)
         )
         return cur.rowcount > 0
+def update_summary(reel_id: int, summary: str) -> bool:
+    with get_conn() as conn:
+        cur = conn.execute(
+            "UPDATE reels SET summary = ? WHERE id = ?", (summary, reel_id)
+        )
+        return cur.rowcount > 0
