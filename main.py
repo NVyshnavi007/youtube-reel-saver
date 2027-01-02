@@ -3,9 +3,20 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from pathlib import Path
+from dotenv import load_dotenv
 
-from db import init_db, save_reel, list_reels, delete_reel, update_category, update_summary
+load_dotenv()
+
+from db import (
+    init_db,
+    save_reel,
+    list_reels,
+    delete_reel,
+    update_category,
+    update_summary,
+)
 from services.youtube import fetch_metadata
+from services.summarizer import get_transcript, summarize, categorize
 
 app = FastAPI(title="YouTube Reel Saver")
 init_db()
@@ -36,10 +47,23 @@ def health():
 async def save(req: SaveRequest):
     meta = await fetch_metadata(req.url)
     if meta is None:
-        raise HTTPException(status_code=400, detail="Invalid or unavailable YouTube URL")
+        raise HTTPException(
+            status_code=400, detail="Invalid or unavailable YouTube URL"
+        )
+
     row = save_reel(meta)
     if row is None:
         raise HTTPException(status_code=409, detail="Video already saved")
+
+    transcript = get_transcript(meta["video_id"])
+    if transcript:
+        cat = categorize(transcript)
+        summ = summarize(transcript)
+        update_category(row["id"], cat)
+        update_summary(row["id"], summ)
+        row["category"] = cat
+        row["summary"] = summ
+
     return row
 
 
